@@ -47,12 +47,21 @@ class DocumentRepoImp: DocumentRepository {
 
                 val docList = arrayListOf<FileWithType>()
                 val pickedUri = genericDocumentFlow.dataList.first()
-                val fileData = activity.contentResolver.openInputStream(pickedUri)
-                    ?.use { it.readBytes() }
-                // A picked file is not always a PDF: the `documentSource` config also allows an
-                // image from the gallery, so the real type is read from the content provider.
-                val mimeType = activity.contentResolver.getType(pickedUri) ?: "application/pdf"
-                docList.add(FileWithType(fileData!!, mimeType))
+                // The provider can refuse the picked URI (e.g. Downloads "No filename found"); this
+                // runs in the activity-result callback, so a throw here would kill the host process.
+                val picked = runCatching {
+                    val fileData = activity.contentResolver.openInputStream(pickedUri)
+                        ?.use { it.readBytes() }
+                        ?: throw java.io.FileNotFoundException("Picked document cannot be opened")
+                    // A picked file is not always a PDF: the `documentSource` config also allows an
+                    // image from the gallery, so the real type is read from the content provider.
+                    val mimeType = activity.contentResolver.getType(pickedUri) ?: "application/pdf"
+                    FileWithType(fileData, mimeType)
+                }.getOrElse {
+                    onComplete.invoke(UploadResultModel(isSuccess = false, throwable = it))
+                    return
+                }
+                docList.add(picked)
 
                 Amani.sharedInstance().Document().upload(
                     activity,

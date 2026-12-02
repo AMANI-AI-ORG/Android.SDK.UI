@@ -19,6 +19,7 @@ import ai.amani.sdk.model.HomeKYCResultModel
 import ai.amani.sdk.presentation.common.document_picker.DocumentPickerLauncher
 import ai.amani.sdk.presentation.common.document_picker.DocumentSourceDialog
 import ai.amani.sdk.presentation.common.document_picker.showNoPickerMessage
+import ai.amani.sdk.presentation.common.document_picker.showPickedDocumentError
 import ai.amani.sdk.presentation.physical_contract_screen.GenericDocumentFlow
 import ai.amani.sdk.model.KYCResult
 import ai.amani.sdk.model.NFCScanScreenModel
@@ -105,6 +106,8 @@ class HomeKYCFragment : Fragment(), KYCAdapter.IKYCListener {
             genericDocumentFlow = GenericDocumentFlow.DataFromGallery(arrayListOf(uri)),
             onCompleted = { documentUploadResult ->
                 logUploadResult(documentUploadResult, docType)
+                // A throwable means the picked file could not be read and nothing was uploaded.
+                documentUploadResult.throwable?.let { showPickedDocumentError(it) }
             }
         )
     }
@@ -249,6 +252,9 @@ class HomeKYCFragment : Fragment(), KYCAdapter.IKYCListener {
                                     documentUploadResult,
                                     AmaniDocumentTypes.PHYSICAL_CONTRACT
                                 )
+                                documentUploadResult.throwable?.let { error ->
+                                    showPickedDocumentError(error)
+                                }
                             }
                         )
                     }
@@ -263,6 +269,9 @@ class HomeKYCFragment : Fragment(), KYCAdapter.IKYCListener {
                                     documentUploadResult,
                                     AmaniDocumentTypes.PHYSICAL_CONTRACT
                                 )
+                                documentUploadResult.throwable?.let { error ->
+                                    showPickedDocumentError(error)
+                                }
                             }
                         )
                     }

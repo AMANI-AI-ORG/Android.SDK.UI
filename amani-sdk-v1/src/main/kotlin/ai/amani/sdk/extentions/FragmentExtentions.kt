@@ -190,7 +190,9 @@ fun Fragment.popBackStackSafely() {
 
     try {
         val navController = findNavController()
-        if (navController.currentDestination != null) {
+        // A pop while the previous navigation is still in transition leaves a fragment
+        // transaction the FragmentNavigator no longer knows; it then throws on activity pause.
+        if (navController.currentDestination != null && !navController.isInTransition()) {
             navController.popBackStack()
         }
     } catch (e: IllegalStateException) {
