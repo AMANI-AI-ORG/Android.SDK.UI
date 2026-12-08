@@ -2,6 +2,7 @@ package ai.amani.sdk.presentation.common.document_picker
 
 import ai.amani.amani_sdk.R
 import ai.amani.sdk.model.DocumentSource
+import ai.amani.sdk.presentation.home_kyc.CachingHomeKYC
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -22,6 +23,24 @@ internal const val ERROR_CODE_NO_PICKER = "DS-01"
 /** Message of the camera fallback taken when no app on the device can pick a document. */
 internal fun Resources.noPickerMessage(): String =
     getString(R.string.document_picker_unavailable, ERROR_CODE_NO_PICKER)
+
+/**
+ * Message shown when the picked file cannot be read (e.g. a Downloads URI the provider refuses):
+ * the config's generic error text, with the exception's message in parentheses as the code.
+ */
+internal fun pickedDocumentErrorMessage(error: Throwable): String {
+    val text = CachingHomeKYC.appConfig?.generalConfigs?.v2GenericErrorText
+        ?.takeIf { it.isNotBlank() }
+        ?: "Something went wrong. Please try again."
+    // Provider messages can be long and internal (e.g. SecurityException "Permission Denial: ..."
+    // with the URI, pid and uid), so only a short code is shown.
+    val code = error.message?.takeIf { it.isNotBlank() }
+        ?.let { if (it.length > MAX_ERROR_CODE_LENGTH) it.take(MAX_ERROR_CODE_LENGTH) + "..." else it }
+        ?: error.javaClass.simpleName
+    return "$text ($code)"
+}
+
+private const val MAX_ERROR_CODE_LENGTH = 80
 
 /**
  * `ACTION_PICK` on the images collection: opens the device's gallery app (or lets the user choose

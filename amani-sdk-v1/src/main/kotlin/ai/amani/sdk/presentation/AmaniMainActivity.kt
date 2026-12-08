@@ -3,6 +3,7 @@ package ai.amani.sdk.presentation
 import ai.amani.amani_sdk.R
 import ai.amani.amani_sdk.databinding.AmaniActivityMainBinding
 import ai.amani.sdk.extentions.hide
+import ai.amani.sdk.extentions.isInTransition
 import ai.amani.sdk.extentions.setActionBarColor
 import ai.amani.sdk.extentions.setScreenEdgePaddings
 import ai.amani.sdk.extentions.show
@@ -200,6 +201,10 @@ class AmaniMainActivity : AppCompatActivity() {
                 }
 
                 try {
+                    // A pop while the previous navigation is still in transition leaves a
+                    // fragment transaction the FragmentNavigator no longer knows; it then throws
+                    // when the pending transaction runs on activity pause.
+                    if (navController.isInTransition()) return@launch
                     navController.popBackStack()
                 } catch (e: Exception) {
                     e.printStackTrace()

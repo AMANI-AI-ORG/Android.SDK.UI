@@ -55,6 +55,12 @@ internal class DocumentPickerLauncher(
 internal fun Fragment.showNoPickerMessage() =
     showSnackbar(resources.noPickerMessage(), Snackbar.LENGTH_LONG)
 
+/** Tells the user the picked file could not be read; see [pickedDocumentErrorMessage]. */
+internal fun Fragment.showPickedDocumentError(error: Throwable) {
+    if (!isAdded) return
+    showSnackbar(pickedDocumentErrorMessage(error), Snackbar.LENGTH_LONG)
+}
+
 /**
  * `ACTION_OPEN_DOCUMENT` contract that can also suggest the folder the picker opens in, which
  * `ActivityResultContracts.OpenDocument` does not expose.

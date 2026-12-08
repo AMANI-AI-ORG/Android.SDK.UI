@@ -7,6 +7,7 @@ import ai.amani.sdk.extentions.customStroke
 import ai.amani.sdk.extentions.customizeToolBar
 import ai.amani.sdk.extentions.hide
 import ai.amani.sdk.extentions.hideKeyboard
+import ai.amani.sdk.extentions.isInTransition
 import ai.amani.sdk.extentions.navigateSafely
 import ai.amani.sdk.extentions.popBackStackSafely
 import ai.amani.sdk.extentions.show
@@ -123,7 +124,8 @@ class EmailCheckFragment: Fragment() {
         requireActivity().onBackPressedDispatcher
             .addCallback(viewLifecycleOwner, object : OnBackPressedCallback(true){
                 override fun handleOnBackPressed() {
-                    if (isBackPressEnabled) {
+                    // popBackStackSafely() skips a pop during a transition; keep back enabled then.
+                    if (isBackPressEnabled && !findNavController().isInTransition()) {
                         isBackPressEnabled = false
                         requireActivity().onBackPressedDispatcher.onBackPressed()
                         popBackStackSafely()

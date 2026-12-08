@@ -22,6 +22,7 @@ import ai.amani.sdk.model.amani_events.steps_result.StepsResult
 import ai.amani.sdk.model.customer.CustomerDetailResult
 import ai.amani.sdk.model.customer.Rule
 import ai.amani.sdk.presentation.home_kyc.CachingHomeKYC
+import ai.amani.sdk.presentation.common.document_picker.pickedDocumentErrorMessage
 import ai.amani.sdk.presentation.home_kyc.OptionalSteps
 import ai.amani.sdk.presentation_v2.speech_verify.SpeechVerifierLauncher
 import ai.amani.sdk.presentation_v2.speech_verify.SpeechVerifierOptions
@@ -276,7 +277,19 @@ class HomeKYCViewModel(
             activity = activity,
             docType = docType,
             onStart = {},
-            onComplete = { result -> handleUploadResult(result, docType) },
+            onComplete = { result ->
+                val error = result.throwable
+                if (error != null) {
+                    // The picked file could not be read and nothing was uploaded, so no socket
+                    // verdict will come: stop the spinner and surface the error in the snackbar.
+                    Timber.e(error, "V2 address upload: picked document cannot be read")
+                    ruleId?.let(processingRuleIds::remove)
+                    refreshReady()
+                    viewModelScope.launch { _messages.send(pickedDocumentErrorMessage(error)) }
+                } else {
+                    handleUploadResult(result, docType)
+                }
+            },
             genericDocumentFlow = flow
         )
     }
