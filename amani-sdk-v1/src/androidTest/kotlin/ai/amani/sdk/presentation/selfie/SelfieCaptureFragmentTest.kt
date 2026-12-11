@@ -145,6 +145,7 @@ class SelfieCaptureFragmentTest {
         }
         every { v1.observe(capture(poseEstimationObserverSlot)) } returns v1
         every { v1.onException(any()) } returns v1
+        every { v1.onGuidanceChanged(any()) } returns v1
         // Return a benign Fragment so the success branch takes the
         // `replaceChildFragmentWithoutBackStack` path — the back stack stays
         // intact and the captured PoseEstimationObserver can later navigate
