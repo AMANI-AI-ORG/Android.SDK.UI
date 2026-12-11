@@ -3,15 +3,14 @@ package ai.amani.sdk.data.manager
 import ai.amani.voice_assistant.AmaniVoiceAssistant
 import ai.amani.voice_assistant.callback.AmaniVAInitCallBack
 import ai.amani.voice_assistant.callback.AmaniVAPlayerCallBack
-import ai.amani.voice_assistant.model.AmaniVAVoiceKeys
 import ai.amani.voice_assistant.model.TTSVoice
 import android.content.Context
 import timber.log.Timber
 
 /**
  * Voice prompt keys used by the UI SDK screens. Deliberately dependency-free so call sites never
- * touch `ai.amani.voice_assistant.*` types — see [VoiceAssistantSDKManager]. Names must match the
- * SDK's own `AmaniVAVoiceKeys` entries.
+ * touch `ai.amani.voice_assistant.*` types — see [VoiceAssistantSDKManager]. Each name is a key
+ * of the voices JSON (`ttsVoices` URL) and is played through the SDK's string-key `play`.
  */
 internal enum class UiVoiceKey {
     VOICE_ID0,
@@ -19,7 +18,15 @@ internal enum class UiVoiceKey {
     VOICE_SE0,
     VOICE_SE1,
     VOICE_NFC,
-    VOICE_SUCCESS
+    VOICE_SUCCESS,
+
+    // Pose estimation v1 guidance (Core `PoseEstimationGuidance`). Not in the Voice Assistant
+    // SDK's AmaniVAVoiceKeys enum, so they are only reachable through the string-key `play`.
+    VOICE_SE_STRAIGHT,
+    VOICE_SE_LEFT,
+    VOICE_SE_RIGHT,
+    VOICE_SE_UP,
+    VOICE_SE_DOWN
 }
 
 /**
@@ -59,6 +66,16 @@ internal object VoiceAssistantSDKManager {
                     override fun onSuccess(voices: List<TTSVoice>) {
                         voiceAssistantEnabled = true
                         Timber.i("Voice Assistant ready (${voices.size} voices)")
+                        // Keys the UI SDK plays but the voices JSON lacks; those prompts stay
+                        // silent. URL is logged without its query (it is a public CDN path).
+                        val present = voices.mapTo(HashSet()) { it.key }
+                        val missing = UiVoiceKey.values().map { it.name }.filterNot { it in present }
+                        if (missing.isNotEmpty()) {
+                            Timber.w(
+                                "Voice Assistant voices from ${url.substringBefore('?')} " +
+                                        "lack keys: $missing"
+                            )
+                        }
                     }
 
                     override fun onFailure(exception: Exception) {
@@ -74,7 +91,9 @@ internal object VoiceAssistantSDKManager {
         runCatching {
             AmaniVoiceAssistant.play(
                 context = context,
-                key = AmaniVAVoiceKeys.valueOf(key.name),
+                // String-key overload: the enum overload only forwards `name`, and the pose
+                // guidance keys have no AmaniVAVoiceKeys entry.
+                key = key.name,
                 callBack = object : AmaniVAPlayerCallBack {
                     override fun onPlay() {}
 
