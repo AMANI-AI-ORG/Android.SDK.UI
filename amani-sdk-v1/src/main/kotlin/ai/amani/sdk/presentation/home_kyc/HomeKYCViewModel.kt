@@ -201,11 +201,7 @@ open class HomeKYCViewModel(
             onComplete = {
                 Timber.i("Get app config is succeed")
                 CachingHomeKYC.appConfig = it
-                it.generalConfigs?.let { generalConfig ->
-                    generalConfig.ttsVoices?.let {
-                        VoiceAssistantSDKManager.init(url = it)
-                    }
-                }
+                VoiceAssistantSDKManager.init(url = it.generalConfigs?.ttsVoices)
                 fetchCustomerDetail()
             }
         )

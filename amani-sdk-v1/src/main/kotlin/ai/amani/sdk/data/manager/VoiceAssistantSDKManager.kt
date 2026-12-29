@@ -51,7 +51,10 @@ internal object VoiceAssistantSDKManager {
     private var voiceAssistantEnabled = false
 
     fun init(url: String?) {
-        if (url.isNullOrBlank()) return
+        if (url.isNullOrBlank()) {
+            Timber.w("Voice Assistant is off: ttsVoices_android is empty in the app config")
+            return
+        }
         if (!isSdkPresent()) {
             Timber.w(
                 "Voice Assistant SDK is not on the classpath — voice prompts disabled. Add " +
