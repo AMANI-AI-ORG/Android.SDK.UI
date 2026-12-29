@@ -9,6 +9,7 @@ import ai.amani.sdk.extentions.*
 import ai.amani.sdk.interfaces.IFragmentCallBack
 import ai.amani.sdk.model.PreviewScreenModel
 import ai.amani.sdk.modules.selfie.pose_estimation.observable.OnFailurePoseEstimation
+import ai.amani.sdk.modules.selfie.pose_estimation.observable.PoseEstimationGuidance
 import ai.amani.sdk.modules.selfie.pose_estimation.observable.PoseEstimationObserver
 import ai.amani.sdk.modules.selfie.pose_estimation.v2.model.PoseEstimationV2UiState
 import ai.amani.sdk.presentation.AmaniMainActivity
@@ -212,6 +213,7 @@ class SelfieCaptureFragment: Fragment() {
             .ovalViewAnimationDurationMilSec(500)
             .videoRecord(videoRecord = videoRecord)
             .observe(observable)
+            .onGuidanceChanged(::playPoseGuidance)
             .userInterfaceColors(
                 ai.amani.R.color.white,
                 ai.amani.R.color.approve_green,
@@ -242,6 +244,23 @@ class SelfieCaptureFragment: Fragment() {
             showSnackbar("Configuration error, Pose Estimation could not launch")
             findNavController().popBackStack()
         }
+    }
+
+    /**
+     * Voice prompt for each pose estimation v1 stage. Core delivers each stage once, on the main
+     * thread; the previous prompt is stopped so a quick stage change never overlaps two prompts.
+     */
+    private fun playPoseGuidance(guidance: PoseEstimationGuidance) {
+        val context = context ?: return
+        val key = when (guidance) {
+            PoseEstimationGuidance.STRAIGHT -> UiVoiceKey.VOICE_SE_STRAIGHT
+            PoseEstimationGuidance.LEFT -> UiVoiceKey.VOICE_SE_LEFT
+            PoseEstimationGuidance.RIGHT -> UiVoiceKey.VOICE_SE_RIGHT
+            PoseEstimationGuidance.UP -> UiVoiceKey.VOICE_SE_UP
+            PoseEstimationGuidance.DOWN -> UiVoiceKey.VOICE_SE_DOWN
+        }
+        VoiceAssistantSDKManager.stop()
+        VoiceAssistantSDKManager.play(context, key)
     }
 
     private val observable: PoseEstimationObserver = object : PoseEstimationObserver {
@@ -320,6 +339,10 @@ class SelfieCaptureFragment: Fragment() {
 
                                 is SelfieType.PoseEstimation -> {
                                     if (!isAdded) return@collect
+                                    // Continue pressed on the last instruction animation: the
+                                    // intro prompt must not run into the capture, where the
+                                    // pose guidance prompts take over.
+                                    VoiceAssistantSDKManager.stop()
                                     binding.confirmButton.gone()
                                     binding.selfieAnimationSecond.slideLeft{
                                         val videoRecord = args.dataModel.featureConfig.selfieCaptureVideoRecord?:
